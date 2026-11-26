@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skyharbor Run</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game"></canvas>
+  <canvas id="minimap" width="180" height="110"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="gauge"><span class="g-label">ALT</span><span id="hud-alt" class="g-value">0</span><span class="g-unit">ft</span></div>
+      <div class="gauge"><span class="g-label">SPD</span><span id="hud-spd" class="g-value">0</span><span class="g-unit">kt</span></div>
+      <div class="gauge"><span class="g-label">HDG</span><span id="hud-hdg" class="g-value">000</span><span class="g-unit">&deg;</span></div>
+      <div class="gauge accent"><span class="g-label">SCORE</span><span id="hud-score" class="g-value">0</span></div>
+      <div class="gauge"><span class="g-label">TIME</span><span id="hud-time" class="g-value">0:00</span></div>
+      <div class="gauge accent"><span class="g-label">RINGS</span><span id="hud-rings" class="g-value">0/8</span></div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="panel">
+        <div class="p-label">VSI <span id="hud-vsi" class="p-value">0 fpm</span></div>
+        <div class="bar-shell"><div id="vsi-marker"></div><div class="bar-zero"></div></div>
+      </div>
+      <div class="panel">
+        <div class="p-label">THROTTLE <span id="hud-thr" class="p-value">0%</span></div>
+        <div class="bar-shell"><div id="thr-fill"></div></div>
+      </div>
+      <div class="panel compass-panel">
+        <div class="p-label">COMPASS</div>
+        <div id="compass"><div id="compass-strip"></div><div class="compass-caret"></div></div>
+      </div>
+      <button id="mute-btn" type="button" title="Mute (M)">&#128266;</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden">RING +500</div>
+
+  <div id="overlay">
+    <div class="card" id="overlay-card">
+      <h1 id="ov-title">SKYHARBOR RUN</h1>
+      <p id="ov-sub">Thread all 8 golden rings, then put her down gently on the Skyharbor runway.</p>
+      <div id="ov-body">
+        <div class="controls-grid">
+          <div><kbd>W</kbd>/<kbd>S</kbd></div><div>Throttle up / down</div>
+          <div><kbd>&uarr;</kbd>/<kbd>&darr;</kbd></div><div>Pitch down / up</div>
+          <div><kbd>A</kbd>/<kbd>D</kbd> or <kbd>&larr;</kbd>/<kbd>&rarr;</kbd></div><div>Bank &amp; turn</div>
+          <div><kbd>Mouse</kbd></div><div>Nudge heading</div>
+          <div><kbd>P</kbd></div><div>Pause</div>
+          <div><kbd>M</kbd></div><div>Mute</div>
+        </div>
+        <p class="fine">Smooth landing: on the runway, under 128 kt, descent gentler than &minus;620 fpm.<br>
+        Drop below 78 kt and she will start to sink. Good luck, pilot.</p>
+      </div>
+      <button id="start-btn" type="button">TAKE OFF</button>
+      <p class="fine dim">or press Space / Enter</p>
+    </div>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
