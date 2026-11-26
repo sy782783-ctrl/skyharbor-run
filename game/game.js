@@ -411,6 +411,11 @@ const hudAlt = el("hud-alt"), hudSpd = el("hud-spd"), hudHdg = el("hud-hdg"),
 let toastTimer = 0;
 function showToast(txt) {
   toast.textContent = txt;
+  // #toast starts with class "hidden" (display:none !important) in
+  // index.html, so adding "show" alone left the toast permanently
+  // invisible: the RING +500 feedback never reached the screen.
+  // Drop "hidden" first; opacity via .show handles the fade after that.
+  toast.classList.remove("hidden");
   toast.classList.add("show");
   toastTimer = 1.4;
 }
@@ -435,9 +440,16 @@ function updateHUD() {
   vsiMarker.style.left = (50 + pct) + "%";
   hudThr.textContent = Math.round(S.thr * 100) + "%";
   thrFill.style.width = (S.thr * 100) + "%";
+  // Compass geometry (styles.css): each 30-degree label is a 45px span
+  // with centred text, and the #compass window is 170px wide (190px
+  // compass panel minus 10px padding on each side), so the caret at
+  // left:50% sits at 85px. A heading's tick centre in the middle strip
+  // set is at 540 + hdg * pxPerDeg + 22.5 (half a span). The shift must
+  // therefore use 85 - 22.5 = 62.5 here; the old eyeballed 95 left every
+  // tick 32.5px (about 22 degrees) to the right of the caret.
   const pxPerDeg = 45 / 30;
   const offset = 540 + hdg * pxPerDeg; // one full strip set = 540px
-  compassStrip.style.transform = "translateX(" + (95 - (offset % 540) - 540) + "px)";
+  compassStrip.style.transform = "translateX(" + (62.5 - (offset % 540) - 540) + "px)";
 }
 
 /* ---------------- Physics & logic ---------------- */

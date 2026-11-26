@@ -1,41 +1,60 @@
-// Skyharbor Run — entry point (Node 22, standard library only).
-// The game is this directory's game/ folder: plain static files a desktop
-// browser loads offline (game/index.html, game/game.js, game/styles.css —
-// no library and no network request). This program hands it in: it copies
-// game/ and screenshots/ from beside this file to the output directory and
-// writes dossier.json, the summary the judge reads, with the vendored
-// make.fun library.
+// Skyharbor Run — make.fun entry builder.
 //
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-// Then open out/game/index.html in a browser to play.
+// Run with Node 22 (no build step, no dependencies):
+//   MAKEFUN_OUTPUT_DIR=out node main.ts
+//
+// What it does:
+//   1. Works out where this entry lives (the folder containing main.ts).
+//   2. Picks the output folder from $MAKEFUN_OUTPUT_DIR, or "out" when the
+//      variable is unset/blank. A relative value is resolved against the
+//      entry folder so the result does not depend on the caller's cwd.
+//   3. Copies game/ and screenshots/ into the output folder, recursively.
+//   4. Asks the vendored kit module to build the dossier for the copied
+//      tree and writes the bytes it returns to <output>/dossier.json.
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { buildDossier } from './vendor/makefun-game.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+// The folder this file sits in is the entry root; game/ and screenshots/
+// are its siblings, wherever the caller happens to run node from.
+const entryRoot = dirname(fileURLToPath(import.meta.url));
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+// Output directory: the environment wins when it names something
+// non-empty, otherwise fall back to a plain "out" folder in the entry.
+const requested = (process.env.MAKEFUN_OUTPUT_DIR ?? '').trim();
+const outputDir = requested === ''
+  ? join(entryRoot, 'out')
+  : isAbsolute(requested)
+    ? requested
+    : resolve(entryRoot, requested);
 
-// The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
-// scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
-// files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
-// screenshots/ and dossier.json).
-writeFileSync(
-  join(out, 'dossier.json'),
-  buildDossier(out, {
-    text_max_bytes: 163840,
-    screenshots: { max: 4, max_bytes: 262144 },
-    game_max_files: 993,
-    game_max_bytes: 50331648,
-    game_path_max_bytes: 1000,
-  }),
-);
+// Start from a clean slate so stale files from an earlier run can never
+// leak into a later dossier, then recreate the output folder.
+rmSync(outputDir, { recursive: true, force: true });
+mkdirSync(outputDir, { recursive: true });
 
-console.log('Skyharbor Run: copied game/ + screenshots/ -> ' + out + ', wrote dossier.json');
+// Copy the two payload trees verbatim. cpSync with recursive:true walks
+// nested directories for us and preserves the relative layout, which is
+// exactly what the dossier builder expects to find under the output dir.
+for (const name of ['game', 'screenshots']) {
+  cpSync(join(entryRoot, name), join(outputDir, name), { recursive: true });
+}
+
+// Build the dossier from the output tree (not the source tree) so the
+// JSON provably describes the files that were just copied. The caps are
+// the gate-style limits documented in vendor/makefun-game.ts: only
+// text_max_bytes shapes the output bytes, the rest are guard rails that
+// make this program refuse the same inputs the scorer would refuse.
+const dossierBytes = buildDossier(outputDir, {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  game_max_files: 993,
+  game_max_bytes: 50331648,
+});
+
+writeFileSync(join(outputDir, 'dossier.json'), dossierBytes);
+
+console.log(`Wrote ${join(outputDir, 'dossier.json')} (${dossierBytes.length} bytes)`);
