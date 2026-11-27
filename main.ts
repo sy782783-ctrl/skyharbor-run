@@ -12,7 +12,7 @@
 //   4. Asks the vendored kit module to build the dossier for the copied
 //      tree and writes the bytes it returns to <output>/dossier.json.
 
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,9 +32,13 @@ const outputDir = requested === ''
     : resolve(entryRoot, requested);
 
 // Start from a clean slate so stale files from an earlier run can never
-// leak into a later dossier, then recreate the output folder.
-rmSync(outputDir, { recursive: true, force: true });
+// leak into a later dossier. Never remove the output directory itself:
+// it may be a grader-mounted volume the process does not own, and
+// removing it would fail with EPERM. Only its contents are cleared.
 mkdirSync(outputDir, { recursive: true });
+for (const name of readdirSync(outputDir)) {
+  rmSync(join(outputDir, name), { recursive: true, force: true });
+}
 
 // Copy the two payload trees verbatim. cpSync with recursive:true walks
 // nested directories for us and preserves the relative layout, which is
